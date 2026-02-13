@@ -1,9 +1,11 @@
 DEVICE ?= /dev/serial/by-id/usb-MicroPython_Pyboard_Virtual_Comm_Port_in_FS_Mode_3254335D3037-if01
+DEVICE_PYBD = /dev/serial/by-id/usb-MicroPython_Pyboard_Virtual_Comm_Port_in_FS_Mode_3254335D3037-if01
+DEVICE_PICOW = /dev/serial/by-id/usb-MicroPython_Board_in_FS_mode_e6614c311b7e6f35-if00
 MPREMOTE ?= mpremote
 ASYNCPIN_DIR ?= $(HOME)/micropython-asyncpin
 AIOREPL_FILE ?= $(HOME)/micropython2/lib/micropython-lib/micropython/aiorepl/aiorepl.py
 
-.PHONY: deploy run reset clean test-buttons
+.PHONY: deploy run reset clean test-buttons test-ble-lowlevel
 
 deploy:
 	$(MPREMOTE) connect $(DEVICE) \
@@ -49,3 +51,21 @@ clean:
 	    fs rm :game.py + \
 	    fs rm :input.py + \
 	    fs rm :snake_main.py || true
+
+# Low-level BLE test (bypasses aioble, works on Zephyr stack)
+test-ble-lowlevel:
+	$(MPREMOTE) connect $(DEVICE) resume run tests/test_lowlevel_gatt.py
+
+# aioble compatibility tests
+test-aioble-scan:
+	$(MPREMOTE) connect $(DEVICE) resume run tests/test_aioble_scan_defaults.py
+
+test-aioble-connect:
+	$(MPREMOTE) connect $(DEVICE) resume run tests/test_aioble_connect_vs_lowlevel.py
+
+# Convenience aliases for targeting specific devices
+pybd-%:
+	$(MAKE) DEVICE=$(DEVICE_PYBD) $*
+
+picow-%:
+	$(MAKE) DEVICE=$(DEVICE_PICOW) $*
