@@ -1,8 +1,8 @@
 import asyncio
-from config import TICK_MS, BRIGHTNESS, INPUT_SWITCHES, COLOR_BG, COLOR_SNAKE, COLOR_HEAD, COLOR_FOOD
+from config import TICK_MS, BRIGHTNESS, INPUT_SWITCHES, COLOR_BG, COLOR_SNAKE, COLOR_HEAD, COLOR_FOOD, GRID_SIZE
 from display import Display
 from game import SnakeGame
-from input import start_tasks
+from input import start_tasks, wait_restart
 import ble
 
 try:
@@ -41,19 +41,22 @@ async def game_loop(char, game, display):
             display.set_pixel(new_food[0], new_food[1], *COLOR_FOOD)
 
         # Flush to BLE in deterministic order: draw first, erase last
+        # response=True on each write provides flow control; no extra delays needed
         display.get_dirty()  # clear dirty set, we control order manually
         if new_head:
             await ble.set_pixel(char, new_head[0], new_head[1], *COLOR_HEAD)
-            await asyncio.sleep_ms(30)
             if len(game.body) > 1:
                 ox, oy = game.body[1]
                 await ble.set_pixel(char, ox, oy, *COLOR_SNAKE)
-                await asyncio.sleep_ms(30)
         if new_food:
             await ble.set_pixel(char, new_food[0], new_food[1], *COLOR_FOOD)
-            await asyncio.sleep_ms(30)
         if removed_tail:
             await ble.set_pixel(char, removed_tail[0], removed_tail[1], *COLOR_BG)
+
+    # Draw red border on game over
+    for i in range(GRID_SIZE):
+        for x, y in ((i, 0), (i, GRID_SIZE - 1), (0, i), (GRID_SIZE - 1, i)):
+            await ble.set_pixel(char, x, y, 255, 0, 0)
             await asyncio.sleep_ms(30)
 
     print(f"Game Over! Score: {game.score}")
@@ -83,54 +86,63 @@ async def main(hardware_buttons=True):
 
         print("Display initialized")
 
-        # Initialize game
-        game = SnakeGame()
-        display = Display()
+        while True:
+            # Initialize game
+            game = SnakeGame()
+            display = Display()
 
-        # Store globals for REPL access
-        game_instance = game
-        display_instance = display
+            # Store globals for REPL access
+            game_instance = game
+            display_instance = display
 
-        # Draw initial state
-        for x, y in game.body:
-            display.set_pixel(x, y, *COLOR_SNAKE)
-        if game.body:
-            display.set_pixel(game.body[0][0], game.body[0][1], *COLOR_HEAD)
-        if game.food:
-            display.set_pixel(game.food[0], game.food[1], *COLOR_FOOD)
+            # Draw initial state
+            for x, y in game.body:
+                display.set_pixel(x, y, *COLOR_SNAKE)
+            if game.body:
+                display.set_pixel(game.body[0][0], game.body[0][1], *COLOR_HEAD)
+            if game.food:
+                display.set_pixel(game.food[0], game.food[1], *COLOR_FOOD)
 
-        # Flush initial state with pacing
-        dirty = display.get_dirty()
-        for x, y in dirty:
-            r, g, b = display.get_pixel(x, y)
-            await ble.set_pixel(char, x, y, r, g, b)
-            await asyncio.sleep_ms(30)
+            # Flush initial state with pacing
+            dirty = display.get_dirty()
+            for x, y in dirty:
+                r, g, b = display.get_pixel(x, y)
+                await ble.set_pixel(char, x, y, r, g, b)
+                await asyncio.sleep_ms(30)
 
-        print(f"Game started! Snake at {game.body[0]}, food at {game.food}")
+            print(f"Game started! Snake at {game.body[0]}, food at {game.food}")
 
-        # Start button input tasks
-        button_tasks, button_triggers = start_tasks(game, hardware=hardware_buttons)
+            # Start button input tasks
+            button_tasks, button_triggers = start_tasks(game, hardware=hardware_buttons)
 
-        if button_triggers:
-            print("Software button mode - use REPL commands to control:")
-            if INPUT_SWITCHES == 2:
-                print("  button_triggers['left'].set()   # turn left (CCW)")
-                print("  button_triggers['right'].set()  # turn right (CW)")
-            else:
-                print("  button_triggers['up'].set()")
-                print("  button_triggers['down'].set()")
-                print("  button_triggers['left'].set()")
-                print("  button_triggers['right'].set()")
+            if button_triggers:
+                print("Software button mode - use REPL commands to control:")
+                if INPUT_SWITCHES == 2:
+                    print("  button_triggers['left'].set()   # turn left (CCW)")
+                    print("  button_triggers['right'].set()  # turn right (CW)")
+                else:
+                    print("  button_triggers['up'].set()")
+                    print("  button_triggers['down'].set()")
+                    print("  button_triggers['left'].set()")
+                    print("  button_triggers['right'].set()")
 
-        try:
-            # Run game loop
-            await game_loop(char, game, display)
-        finally:
-            # Clean up button tasks
-            for task in button_tasks:
-                task.cancel()
-            await conn.disconnect()
-            print("Disconnected")
+            try:
+                await game_loop(char, game, display)
+            finally:
+                for task in button_tasks:
+                    task.cancel()
+
+            if not hardware_buttons:
+                break
+
+            print("Press both buttons to restart...")
+            await wait_restart()
+
+            await ble.fill_screen(char, *COLOR_BG)
+            await asyncio.sleep_ms(1000)
+
+        await conn.disconnect()
+        print("Disconnected")
 
     except Exception as e:
         print(f"Error: {e}")
@@ -170,7 +182,11 @@ async def run_with_repl():
             pass
 
 
-# For testing without hardware buttons, skip aiorepl and run game directly
-# This allows mpremote resume exec commands to access button_triggers
 print("Starting game...")
-asyncio.run(main(hardware_buttons=True))
+try:
+    asyncio.run(main(hardware_buttons=True))
+except Exception as e:
+    import sys
+    sys.print_exception(e)
+    import time
+    time.sleep(3)

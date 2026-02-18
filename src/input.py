@@ -16,6 +16,8 @@ async def _button_task(pin_db, direction, game):
         await pin_db.wait_edge()
         if not game.game_over:
             game.set_direction(direction)
+        while pin_db.pin.value() == 0:
+            await asyncio.sleep_ms(10)
 
 
 async def _relative_turn_task(pin_db, turn_dir, game):
@@ -25,6 +27,8 @@ async def _relative_turn_task(pin_db, turn_dir, game):
         if not game.game_over:
             new_dir = (game.direction + turn_dir) % 4
             game.set_direction(new_dir)
+        while pin_db.pin.value() == 0:
+            await asyncio.sleep_ms(10)
 
 
 async def _software_button_task(event, direction, game):
@@ -44,6 +48,23 @@ async def _software_relative_turn_task(event, turn_dir, game):
         if not game.game_over:
             new_dir = (game.direction + turn_dir) % 4
             game.set_direction(new_dir)
+
+
+async def wait_restart():
+    """Wait for both buttons pressed simultaneously to restart."""
+    if INPUT_SWITCHES == 2:
+        left = Pin(PIN_TURN_LEFT, Pin.IN, Pin.PULL_UP)
+        right = Pin(PIN_TURN_RIGHT, Pin.IN, Pin.PULL_UP)
+        while not (left.value() == 0 and right.value() == 0):
+            await asyncio.sleep_ms(20)
+        while left.value() == 0 or right.value() == 0:
+            await asyncio.sleep_ms(10)
+    else:
+        pins = [Pin(p, Pin.IN, Pin.PULL_UP) for p in (PIN_UP, PIN_DOWN, PIN_LEFT, PIN_RIGHT)]
+        while sum(1 for p in pins if p.value() == 0) < 2:
+            await asyncio.sleep_ms(20)
+        while any(p.value() == 0 for p in pins):
+            await asyncio.sleep_ms(10)
 
 
 def start_tasks(game, hardware=True):

@@ -16,7 +16,7 @@ deploy:
 	    fs cp src/ble.py :ble.py + \
 	    fs cp src/game.py :game.py + \
 	    fs cp src/input.py :input.py + \
-	    fs cp src/main.py :snake_main.py
+	    fs cp src/main.py :main.py
 
 run:
 	$(MPREMOTE) connect $(DEVICE) resume run src/main.py
@@ -50,7 +50,7 @@ clean:
 	    fs rm :ble.py + \
 	    fs rm :game.py + \
 	    fs rm :input.py + \
-	    fs rm :snake_main.py || true
+	    fs rm :main.py || true
 
 # Low-level BLE test (bypasses aioble, works on Zephyr stack)
 test-ble-lowlevel:
