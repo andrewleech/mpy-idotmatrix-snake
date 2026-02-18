@@ -1,6 +1,6 @@
 DEVICE ?= /dev/serial/by-id/usb-MicroPython_Pyboard_Virtual_Comm_Port_in_FS_Mode_3254335D3037-if01
 DEVICE_PYBD = /dev/serial/by-id/usb-MicroPython_Pyboard_Virtual_Comm_Port_in_FS_Mode_3254335D3037-if01
-DEVICE_PICOW = /dev/serial/by-id/usb-MicroPython_Board_in_FS_mode_e6614c311b7e6f35-if00
+DEVICE_PICOW = /dev/serial/by-id/usb-MicroPython_Board_in_FS_mode_e6642815e3721829-if00
 MPREMOTE ?= mpremote
 ASYNCPIN_DIR ?= $(HOME)/micropython-asyncpin
 AIOREPL_FILE ?= $(HOME)/micropython2/lib/micropython-lib/micropython/aiorepl/aiorepl.py

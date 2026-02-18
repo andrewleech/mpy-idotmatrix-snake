@@ -1,5 +1,5 @@
 import asyncio
-from config import TICK_MS, BRIGHTNESS, COLOR_BG, COLOR_SNAKE, COLOR_HEAD, COLOR_FOOD
+from config import TICK_MS, BRIGHTNESS, INPUT_SWITCHES, COLOR_BG, COLOR_SNAKE, COLOR_HEAD, COLOR_FOOD
 from display import Display
 from game import SnakeGame
 from input import start_tasks
@@ -113,10 +113,14 @@ async def main(hardware_buttons=True):
 
         if button_triggers:
             print("Software button mode - use REPL commands to control:")
-            print("  button_triggers['up'].set()")
-            print("  button_triggers['down'].set()")
-            print("  button_triggers['left'].set()")
-            print("  button_triggers['right'].set()")
+            if INPUT_SWITCHES == 2:
+                print("  button_triggers['left'].set()   # turn left (CCW)")
+                print("  button_triggers['right'].set()  # turn right (CW)")
+            else:
+                print("  button_triggers['up'].set()")
+                print("  button_triggers['down'].set()")
+                print("  button_triggers['left'].set()")
+                print("  button_triggers['right'].set()")
 
         try:
             # Run game loop
@@ -144,7 +148,14 @@ async def run_with_repl():
     repl_globals['asyncio'] = asyncio
 
     print("REPL commands:")
-    print("  button_triggers['up'].set()")
+    if INPUT_SWITCHES == 2:
+        print("  button_triggers['left'].set()   # turn left (CCW)")
+        print("  button_triggers['right'].set()  # turn right (CW)")
+    else:
+        print("  button_triggers['up'].set()")
+        print("  button_triggers['down'].set()")
+        print("  button_triggers['left'].set()")
+        print("  button_triggers['right'].set()")
     print("  game_instance.score")
 
     repl_task = asyncio.create_task(aiorepl.task(repl_globals, prompt="snake> "))
@@ -161,5 +172,5 @@ async def run_with_repl():
 
 # For testing without hardware buttons, skip aiorepl and run game directly
 # This allows mpremote resume exec commands to access button_triggers
-print("Starting game in software button mode...")
-asyncio.run(main(hardware_buttons=False))
+print("Starting game...")
+asyncio.run(main(hardware_buttons=True))

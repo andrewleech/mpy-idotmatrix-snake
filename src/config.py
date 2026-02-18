@@ -3,10 +3,17 @@ from micropython import const
 GRID_SIZE = const(16)
 TICK_MS = const(250)
 
+INPUT_SWITCHES = const(2)
+
+# 4-switch absolute direction pins
 PIN_UP = const(2)
 PIN_DOWN = const(3)
 PIN_LEFT = const(4)
 PIN_RIGHT = const(5)
+
+# 2-switch relative turn pins (flank GND on pin 8)
+PIN_TURN_LEFT = const(1)
+PIN_TURN_RIGHT = const(19)
 
 BRIGHTNESS = const(100)
 
