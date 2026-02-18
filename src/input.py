@@ -14,6 +14,8 @@ async def _button_task(pin_db, direction, game):
     """Task that waits for button presses and updates game direction."""
     while True:
         await pin_db.wait_edge()
+        if pin_db.pin.value() != 0:
+            continue  # release bounce settled HIGH, ignore
         if not game.game_over:
             game.set_direction(direction)
         while pin_db.pin.value() == 0:
@@ -24,6 +26,8 @@ async def _relative_turn_task(pin_db, turn_dir, game):
     """Task that waits for button presses and turns relative to current heading."""
     while True:
         await pin_db.wait_edge()
+        if pin_db.pin.value() != 0:
+            continue  # release bounce settled HIGH, ignore
         if not game.game_over:
             new_dir = (game.direction + turn_dir) % 4
             game.set_direction(new_dir)
